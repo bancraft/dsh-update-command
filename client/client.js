@@ -74,6 +74,7 @@ window.__ModuleLoader__.load({
       "loading": "正在读取版本信息…",
       "empty": "没有可生成的更新命令。",
       "unreachable": "读取不到 dsh-update-checker 的版本信息：{detail}。请在它的设置页点一次「重新检查」，然后回来刷新。",
+      "unreachableAuth": "宿主拒绝了这个请求（{detail}）。本插件已尝试透传当前会话的 Cookie；仍失败说明当前页面的登录态没有带上，请刷新页面后重试。",
       "unresolved": "版本未解析（检查器失败），已退化为 @latest",
       "summary": "共 {total} 个插件，其中 {up} 个可更新",
       "profileChip": "profile: {profile}",
@@ -109,6 +110,7 @@ window.__ModuleLoader__.load({
       "loading": "Reading version information…",
       "empty": "No commands to generate.",
       "unreachable": "Could not read versions from dsh-update-checker: {detail}. Click its own \"Recheck\" once, then reload here.",
+      "unreachableAuth": "The Host rejected this request ({detail}). This plugin forwards the current session cookie; if it still fails, the page has no live login session — reload and try again.",
       "unresolved": "version unresolved (checker failed); fell back to @latest",
       "summary": "{total} plugins, {up} with updates",
       "profileChip": "profile: {profile}",
@@ -287,9 +289,16 @@ window.__ModuleLoader__.load({
       children.push(head);
 
       if (checkerDown) {
-        var detail = data && data.warnings && data.warnings.length ? data.warnings[0] : "?";
+        // The reason distinguishes an authentication rejection from a missing
+        // route, because the fixes differ and the old generic message misled.
+        var detail = (data && data.reason) || (data && data.warnings && data.warnings[0]) || "?";
+        var isAuth = /HTTP 40[13]|authentication/i.test(detail);
         children.push(
-          react.createElement("div", { className: "dsuc-warn" }, t("unreachable", { detail: detail }))
+          react.createElement(
+            "div",
+            { className: "dsuc-warn" },
+            t(isAuth ? "unreachableAuth" : "unreachable", { detail: detail })
+          )
         );
       } else if (err) {
         children.push(react.createElement("div", { className: "dsuc-warn" }, t("error", { detail: err })));
