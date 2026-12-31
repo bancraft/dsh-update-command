@@ -46,6 +46,8 @@ window.__ModuleLoader__.load({
       ".dsuc-hint{font-size:11px;color:var(--dsw-alias-label-secondary,#5b6472);}" +
       ".dsuc-warn{padding:8px 11px;border-radius:8px;border:1px solid var(--dsw-alias-state-warn-primary,#f59e0b);background:var(--dsw-alias-state-warn-tertiary,rgba(245,158,11,.12));color:var(--dsw-alias-label-primary,#0f1115);font-size:12px;}" +
       ".dsuc-empty{padding:16px;text-align:center;color:var(--dsw-alias-label-secondary,#5b6472);font-size:12px;}" +
+      ".dsuc-btn[data-on='1']{border-color:var(--dsw-alias-button-primary-fill,var(--dsw-alias-brand-primary,#4f8cff));color:var(--dsw-alias-button-primary-fill,var(--dsw-alias-brand-primary,#4f8cff));font-weight:600;}" +
+      ".dsuc-input{flex:0 1 260px;min-width:180px;border:1px solid var(--dsw-alias-border-l2,#d1d5db);border-radius:6px;background:var(--dsw-alias-bg-base,transparent);color:var(--dsw-alias-label-primary,inherit);padding:4px 8px;font-size:12px;line-height:1.6;}" +
       ".dsuc-flash{font-size:12px;color:var(--dsw-alias-brand-primary,#4f8cff);}";
 
     if (typeof document !== "undefined" && document.querySelector('style[data-plugin-css="' + NS + '"]') === null) {
@@ -67,6 +69,9 @@ window.__ModuleLoader__.load({
       "copiedAll": "已复制 {n} 条命令",
       "copyFailed": "复制失败，请手动选中命令复制",
       "onlyUpdates": "仅显示有更新的",
+      "mirrorLabel": "使用 npmmirror 国内镜像",
+      "proxyPlaceholder": "代理地址（可选），如 http://127.0.0.1:12356",
+      "networkHint": "镜像与代理只影响命令下载包；版本仍由检查器解析。代理会以 --https-proxy 追加。",
       "actionAdd": "add（推荐）",
       "actionUpdate": "update",
       "actionHintAdd": "add 会写入确切的版本号，插件未在清单中时也能用。",
@@ -103,6 +108,9 @@ window.__ModuleLoader__.load({
       "copiedAll": "Copied {n} commands",
       "copyFailed": "Copy failed; select the command and copy it manually",
       "onlyUpdates": "Only plugins with updates",
+      "mirrorLabel": "Use npmmirror CN registry",
+      "proxyPlaceholder": "Proxy URL (optional), e.g. http://127.0.0.1:12356",
+      "networkHint": "Mirror and proxy only affect package download; versions still come from the checker. Proxy is appended as --https-proxy.",
       "actionAdd": "add (recommended)",
       "actionUpdate": "update",
       "actionHintAdd": "add pins the exact version and also works when the plugin is missing from the manifest.",
@@ -212,6 +220,22 @@ window.__ModuleLoader__.load({
       var onlyUpdates = onlyState[0];
       var setOnlyUpdates = onlyState[1];
 
+      var mirrorState = react.useState(function () {
+        try { return localStorage.getItem("dsh-update-command.mirror") === "1"; } catch (e) { return false; }
+      });
+      var mirror = mirrorState[0];
+      var setMirror = mirrorState[1];
+
+      var proxyState = react.useState(function () {
+        try { return localStorage.getItem("dsh-update-command.proxy") || ""; } catch (e) { return ""; }
+      });
+      var proxy = proxyState[0];
+      var setProxy = proxyState[1];
+
+      var savePref = function (key, value) {
+        try { localStorage.setItem("dsh-update-command." + key, value); } catch (e) {}
+      };
+
       var flashState = react.useState("");
       var flash = flashState[0];
       var setFlash = flashState[1];
@@ -250,8 +274,24 @@ window.__ModuleLoader__.load({
         return c.hasUpdate === true;
       });
 
+      var safeArg = function (arg) {
+        return /^[A-Za-z0-9@._/:+~^=-]+$/.test(arg) ? arg : '"' + arg.replace(/"/g, '\\"') + '"';
+      };
+
+      // Mirror and proxy are pnpm options forwarded by the dsh plugin command.
+      var networkFlags = function () {
+        var extra = [];
+        if (mirror) extra.push("--registry=https://registry.npmmirror.com");
+        var px = (proxy || "").trim();
+        if (px) extra.push(safeArg("--https-proxy=" + px));
+        return extra;
+      };
+
       var pickCommand = function (c) {
-        return mode === "update" ? c.altCommand || c.command : c.command;
+        var base = mode === "update" ? c.altCommand || c.command : c.command;
+        if (!base) return base;
+        var extra = networkFlags();
+        return extra.length ? base + " " + extra.join(" ") : base;
       };
 
       // A copied command ends with one newline so the terminal executes it on
@@ -333,6 +373,32 @@ window.__ModuleLoader__.load({
           },
           t("onlyUpdates")
         ),
+        react.createElement(
+          "button",
+          {
+            type: "button",
+            className: "dsuc-btn",
+            "data-on": mirror ? "1" : "0",
+            onClick: function () {
+              var next = !mirror;
+              setMirror(next);
+              savePref("mirror", next ? "1" : "0");
+            },
+          },
+          t("mirrorLabel")
+        ),
+        react.createElement("input", {
+          type: "text",
+          className: "dsuc-input",
+          placeholder: t("proxyPlaceholder"),
+          value: proxy,
+          title: t("proxyPlaceholder"),
+          onChange: function (e) {
+            var v = e.target.value;
+            setProxy(v);
+            savePref("proxy", v);
+          },
+        }),
         react.createElement("span", { className: "dsuc-spacer" }),
         react.createElement(
           "button",
@@ -355,6 +421,7 @@ window.__ModuleLoader__.load({
       }
       hintParts.push(t("hintRestart"));
       children.push(react.createElement("div", { className: "dsuc-hint" }, hintParts.join("  ·  ")));
+      children.push(react.createElement("div", { className: "dsuc-hint" }, t("networkHint")));
 
       if (busy && !data) {
         children.push(react.createElement("div", { className: "dsuc-empty" }, t("loading")));

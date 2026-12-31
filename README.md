@@ -39,6 +39,7 @@ dsh plugin --profile web add dsh-connect-workbuddy@5.19.1
 - 每个插件一行，显示 `已安装 → 目标版本`、归属 profile、判断依据
 - 每行一个**复制**按钮；顶部 **「复制全部」** 一次复制所有命令（每行一条，末尾带回车，粘进终端即执行）
 - 可切换 `add` / `update`、可只看「有更新的」
+- 可勾选 **使用 npmmirror 国内镜像**，或在输入框填代理地址（如 `http://127.0.0.1:12356`）；命令会追加 `--registry=https://registry.npmmirror.com` 与 `--https-proxy=...`，选择记在浏览器本地
 - 检查器读不到数据时，直接说明原因并让你去它的设置页点一次「重新检查」
 
 ## 安装
@@ -86,6 +87,19 @@ pnpm pack --pack-destination .
 
 `package.json` 的 `files` 已限定只打包 `lib / client / cordis.patch.yml / README.md`，
 测试脚本和 `.map` 不会混进去。pack 出来的包是**真实目录**，不依赖本机任何路径。
+
+## 镜像与代理
+
+生成的命令可直接追加 pnpm 的下载选项：
+
+```powershell
+dsh plugin --profile desktop add dsh-context@0.82.2 --registry=https://registry.npmmirror.com
+dsh plugin --profile desktop add dsh-context@0.82.2 --https-proxy=http://127.0.0.1:12356
+```
+
+`dsh plugin` 会把剩余参数原样转发给 pnpm，因此 `--registry`、`--https-proxy` 都生效。
+界面顶部的「使用 npmmirror 国内镜像」开关与代理输入框会自动追加这些参数（仅影响命令里的下载，版本信息仍由 `dsh-update-checker` 解析）。
+`dsh-update-command` 本身只生成命令，不执行安装。
 
 ## 路由
 
