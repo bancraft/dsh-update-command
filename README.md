@@ -55,10 +55,10 @@ dsh plugin --profile web add https://github.com/bancraft/dsh-update-command
 ### B. 从 release 的 tarball 装（GitHub 直装不通时）
 
 GitHub 直装被网络挡住时（国内环境常见），把 release 里的
-`dsh-update-command-0.1.1.tgz` 拷过去，在**那台机器**上执行：
+`dsh-update-command-0.1.4.tgz` 拷过去，在**那台机器**上执行：
 
 ```powershell
-dsh plugin --profile web add C:\path\to\dsh-update-command-0.1.1.tgz
+dsh plugin --profile web add C:\path\to\dsh-update-command-0.1.4.tgz
 ```
 
 > **注意 profile 名。** CLI 把 `desktop` 设为 Electron 独占，普通命令行
